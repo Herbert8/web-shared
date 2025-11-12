@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保修期计算器</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .calculator {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #34495e;
+        }
+        input[type="date"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 4px;
+            display: none;
+        }
+        .active {
+            background-color: #e8f6ff;
+            border-left: 4px solid #3498db;
+            display: block;
+        }
+        .expiring {
+            background-color: #fff8e1;
+            border-left: 4px solid #ffc107;
+        }
+        .expired {
+            background-color: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+        .result h3 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .date-display {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .rule-explanation {
+            font-size: 0.9em;
+            color: #7f8c8d;
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+        .status-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            margin-left: 10px;
+        }
+        .status-active {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status-expiring {
+            background-color: #fff3e0;
+            color: #ef6c00;
+        }
+        .status-expired {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+        .modification-note {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <h1>保修期计算器</h1>
+        
+        <div class="input-group">
+            <label for="shipDate">发货日期：</label>
+            <input type="date" id="shipDate">
+        </div>
+        
+        <div class="input-group">
+            <label for="installDate">安装日期：</label>
+            <input type="date" id="installDate">
+        </div>
+        
+        <button onclick="calculateWarranty()">计算保修到期日</button>
+        
+        <div id="result" class="result">
+            <h3>保修到期日结果</h3>
+            <div id="warrantyDate" class="date-display"></div>
+            <div id="statusIndicator"></div>
+            <div id="daysLeft"></div>
+            <div class="modification-note">
+            </div>
+            <div class="rule-explanation">
+                <p><strong>计算规则：</strong></p>
+                <p>• 发货日期 + 15个月 - 1天</p>
+                <p>• 安装日期 + 12个月 - 1天</p>
+                <p>以上两个日期中较早的日期为保修到期日</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 设置默认日期为今天
+        window.onload = function() {
+            const today = new Date();
+            const formattedToday = today.toISOString().split('T')[0];
+            document.getElementById('shipDate').value = formattedToday;
+            document.getElementById('installDate').value = formattedToday;
+        };
+        
+        function calculateWarranty() {
+            // 获取输入日期
+            const shipDateInput = document.getElementById('shipDate').value;
+            const installDateInput = document.getElementById('installDate').value;
+            
+            // 验证输入
+            if (!shipDateInput || !installDateInput) {
+                alert('请输入发货日期和安装日期');
+                return;
+            }
+            
+            const shipDate = new Date(shipDateInput);
+            const installDate = new Date(installDateInput);
+            
+            // 验证日期合理性
+            if (installDate < shipDate) {
+                alert('安装日期不能早于发货日期');
+                return;
+            }
+            
+            // 计算两个可能的到期日（并减一天）
+            const warrantyFromShip = new Date(shipDate);
+            warrantyFromShip.setMonth(warrantyFromShip.getMonth() + 15);
+            warrantyFromShip.setDate(warrantyFromShip.getDate() - 1); // 减一天
+            
+            const warrantyFromInstall = new Date(installDate);
+            warrantyFromInstall.setMonth(warrantyFromInstall.getMonth() + 12);
+            warrantyFromInstall.setDate(warrantyFromInstall.getDate() - 1); // 减一天
+            
+            // 取较早的日期作为保修到期日
+            let warrantyExpiry;
+            if (warrantyFromShip < warrantyFromInstall) {
+                warrantyExpiry = warrantyFromShip;
+            } else {
+                warrantyExpiry = warrantyFromInstall;
+            }
+            
+            // 显示结果
+            displayResult(warrantyExpiry, warrantyFromShip, warrantyFromInstall);
+        }
+        
+        function displayResult(expiryDate, fromShip, fromInstall) {
+            const resultDiv = document.getElementById('result');
+            const warrantyDateElement = document.getElementById('warrantyDate');
+            const statusIndicatorElement = document.getElementById('statusIndicator');
+            const daysLeftElement = document.getElementById('daysLeft');
+            
+            // 格式化日期显示
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const formattedExpiry = expiryDate.toLocaleDateString('zh-CN', options);
+            
+            warrantyDateElement.textContent = formattedExpiry;
+            
+            // 计算剩余天数
+            const today = new Date();
+            const timeDiff = expiryDate.getTime() - today.getTime();
+            const daysLeft = Math.ceil(timeDiff / (1000 * 3600 * 24));
+            
+            // 设置状态和样式
+            let statusText, statusClass, statusIndicator;
+            if (daysLeft < 0) {
+                statusText = "已过期";
+                statusClass = "expired";
+                statusIndicator = "<span class='status-indicator status-expired'>已过期</span>";
+                daysLeftElement.textContent = `保修期已过期 ${Math.abs(daysLeft)} 天`;
+            } else if (daysLeft <= 30) {
+                statusText = "即将到期";
+                statusClass = "expiring";
+                statusIndicator = "<span class='status-indicator status-expiring'>即将到期</span>";
+                daysLeftElement.textContent = `保修期剩余 ${daysLeft} 天`;
+            } else {
+                statusText = "有效期内";
+                statusClass = "active";
+                statusIndicator = "<span class='status-indicator status-active'>有效期内</span>";
+                daysLeftElement.textContent = `保修期剩余 ${daysLeft} 天`;
+            }
+            
+            statusIndicatorElement.innerHTML = `状态: ${statusIndicator}`;
+            
+            // 应用样式
+            resultDiv.className = "result " + statusClass;
+            
+            // 显示结果区域
+            resultDiv.style.display = "block";
+        }
+    </script>
+</body>
+</html>
